@@ -1,3 +1,4 @@
+
 import Footer from "@/components/footer";
 
 export default function PublicLayout({
@@ -6,8 +7,11 @@ export default function PublicLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="min-h-screen flex flex-col">
-      <main className="flex-1 max-w-7xl mx-auto px-5 pb-10 w-full">
+    <div className="flex min-h-screen flex-col">
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-360 flex-1 px-4 pb-12 sm:px-6 lg:px-10 lg:pb-20"
+      >
         {children}
       </main>
 

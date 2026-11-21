@@ -8,6 +8,7 @@ import {
   Package,
   PackageCheck,
   Settings2,
+  Users,
 } from "lucide-react";
 import React from "react";
 
@@ -27,6 +28,11 @@ const adminRoutes = [
     path: "/dashboard/products",
     icons: <Package size={16} />,
   },
+  {
+    label: "Customers",
+    path: "/dashboard/customers",
+    icons: <Users size={16} />,
+  }
 ];
 const commonRoutes = [
   {
