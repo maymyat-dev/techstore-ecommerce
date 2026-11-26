@@ -1,91 +1,98 @@
 "use client";
-import { TrendingUp } from "lucide-react";
+
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts";
+
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
 import {
-  ChartConfig,
+  type ChartConfig,
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
 
 const chartConfig = {
-  order: {
-    label: "Order",
-    color: "var(--chart-1)",
+  count: {
+    label: "Orders",
+    color: "var(--primary)",
   },
 } satisfies ChartConfig;
 
-type Data = {
-  day: string;
-  count: number;
-};
 type AnalyticsChartProps = {
-  chartData: Data[];
+  chartData: {
+    day: string;
+    count: number;
+  }[];
 };
+
 const AnalyticsChart = ({ chartData }: AnalyticsChartProps) => {
+  const hasData = chartData.length > 0;
+
   return (
-    <Card className="w-full shadow-[0_0_15px_rgba(255,255,255,0.05)]">
+    <Card>
       <CardHeader>
-        <CardTitle>Sale Chart</CardTitle>
+        <CardTitle>Weekly Orders</CardTitle>
+
         <CardDescription>
-          Show the number of orders a week
-          <span className="ml-2">
-            {" "}
-            {chartData[0].day} {chartData[chartData.length - 1].day}
-          </span>
+          Number of orders over the week
         </CardDescription>
       </CardHeader>
+
       <CardContent>
-        <ChartContainer config={chartConfig} className="w-full max-h-90">
-          <AreaChart
-            accessibilityLayer
-            data={chartData}
-            margin={{
-              left: 12,
-              right: 12,
-            }}
+        {hasData ? (
+          <ChartContainer
+            config={chartConfig}
+            className="h-72 w-full sm:h-90"
           >
-            <CartesianGrid vertical={true} />
-            <XAxis
-              dataKey="day"
-              tickLine={true}
-              axisLine={true}
-              tickMargin={8}
-            />
-            <ChartTooltip
-              cursor={true}
-              content={<ChartTooltipContent indicator="line" />}
-            />
-            <Area
-              dataKey="count"
-              type="natural"
-              fill="var(--color-primary)"
-              fillOpacity={0.4}
-              stroke="var(--color-primary)"
-            />
-          </AreaChart>
-        </ChartContainer>
-      </CardContent>
-      <CardFooter>
-        {/* <div className="flex w-full items-start gap-2 text-sm">
-          <div className="grid gap-2">
-            <div className="flex items-center gap-2 leading-none font-medium">
-              Trending up by 5.2% this month <TrendingUp className="h-4 w-4" />
-            </div>
-            <div className="text-muted-foreground flex items-center gap-2 leading-none">
-              January - June 2024
-            </div>
+            <AreaChart
+              accessibilityLayer
+              data={chartData}
+              margin={{
+                left: 12,
+                right: 12,
+                top: 12,
+              }}
+            >
+              <CartesianGrid vertical={false} />
+
+              <XAxis
+                dataKey="day"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+              />
+
+              <ChartTooltip
+                cursor={false}
+                content={
+                  <ChartTooltipContent indicator="line" />
+                }
+              />
+
+              <Area
+                dataKey="count"
+                type="monotone"
+                fill="var(--color-count)"
+                fillOpacity={0.15}
+                stroke="var(--color-count)"
+                strokeWidth={2}
+              />
+            </AreaChart>
+          </ChartContainer>
+        ) : (
+          <div className="flex h-72 items-center justify-center">
+            <p className="text-muted-foreground">
+              No weekly order data available.
+            </p>
           </div>
-        </div> */}
-      </CardFooter>
+        )}
+      </CardContent>
     </Card>
   );
 };

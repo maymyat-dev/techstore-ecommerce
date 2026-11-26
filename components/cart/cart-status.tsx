@@ -1,67 +1,87 @@
-import { ShoppingCart, CreditCard, CheckCircle, PartyPopper } from "lucide-react";
+"use client";
+
+import { Check } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
 import { cn } from "@/lib/utils";
 
+const CART_STEPS = [
+  { id: "Order", label: "Cart" },
+  { id: "Checkout", label: "Payment" },
+  { id: "Success", label: "Done" },
+] as const;
+
 const CartStatus = () => {
-  const cartPosition = useCartStore((state) => state.cartPosition);
+  const cartPosition = useCartStore(
+    (state) => state.cartPosition,
+  );
 
-  const steps = [
-    { id: "Order", icon: ShoppingCart },
-    { id: "Checkout", icon: CreditCard },
-    { id: "Success", icon: PartyPopper },
-  ];
-
-  const currentIndex = steps.findIndex((s) => s.id === cartPosition);
+  const currentIndex = CART_STEPS.findIndex(
+    (step) => step.id === cartPosition,
+  );
 
   return (
-    <div className="w-full">
-      <div className="max-w-4xl mx-auto flex justify-between items-center">
-        {steps.map((step, index) => {
-          const Icon = step.icon;
-
-          const status = {
-            active: index === currentIndex,
-            completed: index < currentIndex,
-            upcoming: index > currentIndex,
-          };
-
-  
-          const wrapperClass =
-            index < steps.length - 1
-              ? "flex-1 flex items-center relative"
-              : "flex items-center relative";
+    <section aria-label="Checkout progress" className="py-3">
+      <ol className="flex items-center justify-center gap-2 sm:gap-4">
+        {CART_STEPS.map((step, index) => {
+          const isActive = index === currentIndex;
+          const isCompleted = index < currentIndex;
 
           return (
-            <div key={step.id} className={wrapperClass}>
+            <li
+              key={step.id}
+              aria-current={isActive ? "step" : undefined}
+              className="flex items-center gap-2 sm:gap-4"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
+                    isActive || isCompleted
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {isCompleted ? (
+                    <Check size={14} />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
 
-              <div
-                className={cn(
-                  "flex items-center justify-center w-10 h-10 rounded-full border transition-all z-10",
-                  status.active && "border-primary bg-primary/10 text-primary",
-                  status.completed && "border-primary bg-primary text-white",
-                  status.upcoming &&
-                    "border-muted-foreground/20 text-muted-foreground"
-                )}
-              >
-                <Icon size={18} />
+                <span
+                  className={cn(
+                    isActive
+                      ? "font-semibold"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {step.label}
+                </span>
+
+                <span className="sr-only">
+                  {isCompleted
+                    ? "Completed"
+                    : isActive
+                      ? "In progress"
+                      : "Pending"}
+                </span>
               </div>
 
-
-              {index < steps.length - 1 && (
-                <div className="flex-1 ml-4">
-                  <div
-                    className={cn(
-                      "h-[1px] w-full rounded-full transition-all",
-                      status.completed ? "bg-primary" : "bg-muted-foreground/20"
-                    )}
-                  />
-                </div>
+              {index < CART_STEPS.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "h-px w-3 sm:w-10",
+                    isCompleted ? "bg-primary" : "bg-border",
+                  )}
+                />
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ol>
+    </section>
   );
 };
 

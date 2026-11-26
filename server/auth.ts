@@ -1,103 +1,138 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import NextAuth from "next-auth";
-import { db } from "@/server";
 import Google from "next-auth/providers/google";
 import GitHub from "next-auth/providers/github";
 import Credentials from "next-auth/providers/credentials";
-import { loginSchema } from "@/types/login-schema";
 import { eq } from "drizzle-orm";
-import { accounts, users } from "./schema";
 import bcrypt from "bcryptjs";
 import Stripe from "stripe";
+
+import { db } from "@/server";
+import { accounts, users } from "./schema";
+import { loginSchema } from "@/types/login-schema";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db) as any,
   secret: process.env.AUTH_SECRET,
   trustHost: true,
-  session: { strategy: "jwt" },
-  callbacks: {
-    async session({ session, token }) {
-      if (session && token.sub) {
-        session.user.id = token.sub;
-      }
-      if (session.user && token.role) {
-        session.user.role = token.role as string;
-      }
-      if (session) {
-        session.user.isTwoFactorEnabled = token.isTwoFactorEnabled as boolean;
-        session.user.name = token.name as string;
-        session.user.email = token.email as string;
-        session.user.image = token.image as string;
-        session.user.isOauth = token.isOauth as boolean;
-      }
-      return session;
-    },
-    async jwt({ token }) {
-      if (!token.sub) return token;
-      const existingUser = await db.query.users.findFirst({
-        where: eq(users.id, token.sub),
-      });
-      if (!existingUser) return token;
-      const existingAccount = await db.query.accounts.findFirst({
-        where: eq(accounts.userId, existingUser.id),
-      });
 
-      token.isOauth = !!existingAccount;
-      token.name = existingUser.name;
-      token.email = existingUser.email;
-      token.image = existingUser.image;
-      token.role = existingUser.role;
-      token.isTwoFactorEnabled = existingUser.isTwoFactorEnabled;
+  session: {
+    strategy: "jwt",
+  },
+
+  callbacks: {
+    async jwt({ token, user, trigger }) {
+      if (!token.sub) return token;
+
+      if (user || trigger === "update") {
+        const existingUser = await db.query.users.findFirst({
+          where: eq(users.id, token.sub),
+          columns: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+            role: true,
+            isTwoFactorEnabled: true,
+          },
+        });
+
+        if (!existingUser) return null;
+
+        const existingAccount = await db.query.accounts.findFirst({
+          where: eq(accounts.userId, existingUser.id),
+          columns: {
+            userId: true,
+          },
+        });
+
+        token.name = existingUser.name;
+        token.email = existingUser.email;
+        token.image = existingUser.image;
+        token.role = existingUser.role;
+        token.isTwoFactorEnabled = existingUser.isTwoFactorEnabled;
+        token.isOauth = Boolean(existingAccount);
+      }
+
       return token;
     },
+
+    async session({ session, token }) {
+      if (!session.user || !token.sub) return session;
+
+      session.user.id = token.sub;
+      session.user.name = token.name;
+      session.user.email = token.email ?? "";
+      session.user.image = token.image as string;
+      session.user.role = token.role as string;
+      session.user.isTwoFactorEnabled = token.isTwoFactorEnabled as boolean;
+      session.user.isOauth = token.isOauth as boolean;
+
+      return session;
+    },
   },
+
   providers: [
     Google({
       clientId: process.env.AUTH_GOOGLE_ID,
       clientSecret: process.env.AUTH_GOOGLE_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
+
     GitHub({
       clientId: process.env.AUTH_GITHUB_ID,
       clientSecret: process.env.AUTH_GITHUB_SECRET,
-      allowDangerousEmailAccountLinking: true,
     }),
+
     Credentials({
       authorize: async (credentials) => {
         const validatedData = loginSchema.safeParse(credentials);
 
-        if (validatedData.success) {
-          const { email, password } = validatedData.data;
+        if (!validatedData.success) return null;
 
-          const user = await db.query.users.findFirst({
-            where: eq(users.email, email),
-          });
+        const { email, password } = validatedData.data;
 
-          if (!user) return null;
+        const user = await db.query.users.findFirst({
+          where: eq(users.email, email),
+        });
 
-          if (!user.password) return null;
+        if (!user?.password) return null;
 
-          const isMatch = bcrypt.compareSync(password, user.password!);
-          if (isMatch) return user;
-        }
+        const isMatch = await bcrypt.compare(password, user.password);
 
-        return null;
+        if (!isMatch) return null;
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+        };
       },
     }),
   ],
+
   events: {
     createUser: async ({ user }) => {
+      if (!user.id || !user.email) return;
+
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
         apiVersion: "2026-02-25.clover",
       });
-      const customer = await stripe.customers.create({
-        email: user.email!,
-        name: user.name!,
-      });
+
+      const customer = await stripe.customers.create(
+        {
+          email: user.email,
+          name: user.name ?? undefined,
+        },
+        {
+          idempotencyKey: `customer-${user.id}`,
+        },
+      );
+
       await db
         .update(users)
         .set({ customerID: customer.id })
-        .where(eq(users.id, user.id!));
+        .where(eq(users.id, user.id));
     },
   },
 });

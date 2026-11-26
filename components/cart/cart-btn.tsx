@@ -1,20 +1,33 @@
-"use client"
-import { ShoppingBag } from 'lucide-react'
-import CartDrawer from '../cart/cart-drawer'
-import { useCartStore } from '@/store/cart-store'
+"use client";
+
+import { Handbag } from "lucide-react";
+
+import CartDrawer from "../cart/cart-drawer";
+import { useCartStore } from "@/store/cart-store";
 
 const CartBtn = () => {
-      const cartLength = useCartStore((state)=> state.cart.length)
-  return (
-     <CartDrawer>
-          <div className='relative'>
-          <ShoppingBag size={22} />
-        {
-          cartLength > 0 && <span className='absolute top-[-10px] right-[-10px] bg-primary text-white w-4 h-4 rounded-full flex items-center justify-center text-xs'>{cartLength}</span>
-          }
-        </div>
-        </CartDrawer>
-  )
-}
+  const cartLength = useCartStore((state) => state.cart.length);
 
-export default CartBtn
+  return (
+    <CartDrawer>
+      <div className="relative">
+        <Handbag size={22} aria-hidden="true" />
+
+        {cartLength > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground"
+          >
+            {cartLength > 99 ? "99+" : cartLength}
+          </span>
+        )}
+
+        <span className="sr-only">
+          Shopping cart, {cartLength} items
+        </span>
+      </div>
+    </CartDrawer>
+  );
+};
+
+export default CartBtn;

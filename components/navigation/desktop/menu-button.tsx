@@ -1,20 +1,34 @@
+
 "use client";
+
 import { cn } from "@/lib/utils";
+import { desktopMenus } from "@/lib/nav-config";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {desktopMenus } from "@/lib/nav-config";
 
-const MenuButton = () => {
+export default function MenuButton() {
   const pathname = usePathname();
+
   return (
-      <ul className="hidden md:flex gap-4">
-        {desktopMenus.map((menu, index) => {
-          const isActive = pathname === menu.path;
+    <nav aria-label="Main navigation">
+      <ul className="flex items-center gap-8">
+        {desktopMenus.map((menu) => {
+          const isActive =
+            menu.path === "/"
+              ? pathname === "/"
+              : pathname === menu.path ||
+                pathname.startsWith(`${menu.path}/`);
+
           return (
-            <li key={index}>
+            <li key={menu.path}>
               <Link
                 href={menu.path}
-                className={cn("hover:text-primary", isActive && "text-primary")}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "text-sm font-normal transition-colors duration-200",
+                  "text-muted-foreground hover:text-foreground",
+                  isActive && "text-foreground",
+                )}
               >
                 {menu.name}
               </Link>
@@ -22,7 +36,6 @@ const MenuButton = () => {
           );
         })}
       </ul>
+    </nav>
   );
-};
-
-export default MenuButton;
+}

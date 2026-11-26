@@ -1,8 +1,8 @@
-import React from "react";
+import { ArrowUpRight, type LucideIcon } from "lucide-react";
 
 type SuggestionButtonProps = {
   label: string;
-  icon: React.ElementType;
+  icon: LucideIcon;
   onClick: () => void;
 };
 
@@ -13,20 +13,21 @@ const SuggestionButton = ({
 }: SuggestionButtonProps) => {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="
-        flex items-center gap-1.5
-        px-3 py-1.5 md:px-4 md:py-2 rounded-xl text-xs font-medium
-
-        bg-white/70 dark:bg-card/60 backdrop-blur-md
-        border whitespace-nowrap
-
-        hover:border-primary/50 hover:bg-primary/10
-        active:scale-95
-      "
+      className="group flex h-full w-full cursor-pointer flex-col gap-4 rounded-xl border bg-card p-4 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <Icon className="h-3.5 w-3.5 text-primary shrink-0" />
-      <span>{label}</span>
+      <Icon size={22} aria-hidden="true" />
+
+      <span className="flex w-full items-center justify-between gap-2">
+        <span className="font-medium">{label}</span>
+
+        <ArrowUpRight
+          size={16}
+          className="shrink-0 text-muted-foreground group-hover:text-foreground"
+          aria-hidden="true"
+        />
+      </span>
     </button>
   );
 };

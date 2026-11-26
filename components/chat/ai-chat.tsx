@@ -1,6 +1,7 @@
 "use client";
 
-import { Sparkles, Send } from "lucide-react";
+import { Sparkles, ArrowUp } from "lucide-react";
+import type { ProductCardData } from "@/types/product";
 import React, { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 
@@ -13,7 +14,7 @@ type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
-  products?: any[];
+  products?: ProductCardData[];
   comparison?: ComparisonProduct[];
   createdAt: string;
 };
@@ -58,7 +59,7 @@ export default function AiChat() {
       type === "send" ? sendAudioRef.current : receiveAudioRef.current;
     if (!audio) return;
     audio.currentTime = 0;
-    audio.play().catch(() => {});
+    audio.play().catch(() => { });
   };
 
   useEffect(() => {
@@ -93,8 +94,9 @@ export default function AiChat() {
       ) {
 
         const minimalProducts = msg.products?.map((p) => ({
-          id: p.id,
-          title: p.title || p.name,
+          id: p.productId,
+          variantId: p.variantId,
+          title: p.title,
           price: p.price,
         }));
 
@@ -168,152 +170,190 @@ export default function AiChat() {
   };
 
   return (
-    <div className="max-w-4xl px-4 mx-auto md:h-[80vh] h-[85vh] flex flex-col relative">
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none -z-10" />
+    <section
+      aria-label="TechStore AI shopping assistant"
+      className="mx-auto flex h-[80dvh] w-full max-w-4xl flex-col px-4"
+    >
 
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-4 pb-20 space-y-6"
+        className="min-h-0 flex-1 overflow-y-auto no-scrollbar"
       >
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={`flex ${
-              message.role === "user" ? "justify-end" : "justify-start"
-            } animate-in fade-in slide-in-from-bottom-2 duration-300`}
-          >
-            <div
-              className={`flex gap-3 max-w-[85%] md:max-w-175 ${
-                message.role === "user" ? "flex-row-reverse" : "items-start"
-              }`}
-            >
-              {message.role === "assistant" && (
-                <div className="relative shrink-0">
-                  <div className="w-9 h-9 rounded-2xl bg-linear-to-tr from-primary to-purple-500 flex items-center justify-center shadow-lg shadow-primary/25">
-                    <Sparkles size={17} className="animate-pulse text-white" />
-                  </div>
-                </div>
-              )}
+        {messages.length === 1 && !loading ? (
+          <div className="mx-auto flex min-h-full max-w-2xl flex-col justify-center py-10">
+            <div className="mb-8 text-center">
+              <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+                Find your next favorite tech.
+              </h2>
 
-              <div
-                className={`flex flex-col gap-1.5 min-w-0 ${
-                  message.role === "user" ? "items-end" : "items-start"
-                }`}
-              >
-                {message.role === "assistant" && (
-                  <span className="text-[11px] font-semibold tracking-wide text-primary/80 uppercase px-1">
-                    TechStore AI
-                  </span>
-                )}
-
-                <div
-                  className={`px-5 py-3.5 rounded-3xl text-[14.5px] w-full leading-relaxed shadow-sm ${
-                    message.role === "user"
-                      ? "bg-primary shadow-primary/20 rounded-tr-xs font-medium text-white"
-                      : "bg-white/70 dark:bg-card/60 backdrop-blur-xl border border-white/40 dark:border-white/10 rounded-tl-xs text-neutral-800 dark:text-neutral-100 shadow-neutral-200/50 dark:shadow-none"
-                  }`}
-                >
-                  <ReactMarkdown
-                    components={{
-                      img: ({ node, ...props }) => (
-                        <img
-                          {...props}
-                          className="max-w-full md:max-w-md h-auto rounded-2xl my-3 shadow-lg border border-neutral-200/50 dark:border-neutral-700/50 hover:scale-[1.01] transition-transform"
-                          alt={props.alt || "Product Image"}
-                        />
-                      ),
-                      p: ({ children }) => (
-                        <p className="mb-2 last:mb-0">{children}</p>
-                      ),
-                    }}
-                  >
-                    {message.content}
-                  </ReactMarkdown>
-
-                  {message.comparison && message.comparison.length >= 2 && (
-                    <ProductComparison products={message.comparison} />
-                  )}
-
-                  {message.products && message.products.length > 0 && (
-                    <div className="w-full overflow-hidden mt-3 pt-2 border-t border-neutral-200/40 dark:border-neutral-700/40">
-                      <div className="flex gap-3.5 overflow-x-auto pb-2 pt-1 no-scrollbar scroll-smooth snap-x">
-                        {message.products.map((product) => (
-                          <div
-                            key={product.id}
-                            className="w-52 md:w-50 shrink-0 snap-start transition-transform hover:-translate-y-1"
-                          >
-                            <ProductCard product={product} isChat />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <span className="text-[10px] text-neutral-400 dark:text-neutral-500 px-2 font-medium select-none">
-                  {message.createdAt}
-                </span>
-              </div>
+              <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+                Discover products, compare specifications,
+                and find the perfect fit.
+              </p>
             </div>
-          </div>
-        ))}
 
-        {messages.length === 1 && !loading && (
-          <div className="mt-6">
             <SuggestionGrid onSelect={handleSuggestionClick} />
           </div>
-        )}
+        ) : (
+          <div
+            role="log"
+            aria-label="Conversation"
+            className="space-y-8 py-6"
+          >
+            {messages
+              .filter((message) => message.id !== "welcome-message")
+              .map((message) => {
+                const isUser = message.role === "user";
 
-        {loading && (
-          <div className="flex justify-start animate-in fade-in duration-300">
-            <div className="flex gap-3 max-w-[85%] md:max-w-175 items-start">
-              <div className="relative shrink-0">
-                <div className="w-9 h-9 rounded-2xl bg-linear-to-tr from-primary to-purple-500 flex items-center justify-center shadow-lg shadow-primary/25">
-                  <Sparkles size={17} className="animate-spin text-white" />
-                </div>
+                return (
+                  <article
+                    key={message.id}
+                    aria-label={isUser ? "You" : "TechStore AI"}
+                    className={
+                      isUser ? "flex justify-end" : "min-w-0"
+                    }
+                  >
+                    <div
+                      className={
+                        isUser
+                          ? "min-w-0 max-w-[85%] space-y-2"
+                          : "min-w-0 space-y-3"
+                      }
+                    >
+                      {!isUser && (
+                        <p className="font-semibold">TechStore AI</p>
+                      )}
+
+                      <div
+                        className={
+                          isUser
+                            ? "rounded-2xl bg-secondary px-4 py-3"
+                            : "space-y-4"
+                        }
+                      >
+                        <div className="wrap-break-word">
+                          <ReactMarkdown
+                            components={{
+                              p: ({ children }) => (
+                                <p className="mb-3 last:mb-0">
+                                  {children}
+                                </p>
+                              ),
+                              ul: ({ children }) => (
+                                <ul className="my-3 list-disc space-y-1 pl-5">
+                                  {children}
+                                </ul>
+                              ),
+                              ol: ({ children }) => (
+                                <ol className="my-3 list-decimal space-y-1 pl-5">
+                                  {children}
+                                </ol>
+                              ),
+                              a: ({ children, ...props }) => (
+                                <a
+                                  {...props}
+                                  className="underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                                >
+                                  {children}
+                                </a>
+                              ),
+                            }}
+                          >
+                            {message.content}
+                          </ReactMarkdown>
+                        </div>
+
+                        {message.comparison &&
+                          message.comparison.length >= 2 && (
+                            <div
+                              role="region"
+                              aria-label="Product comparison"
+                              tabIndex={0}
+                              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring"
+                            >
+                              <ProductComparison
+                                products={message.comparison}
+                              />
+                            </div>
+                          )}
+
+                        {!!message.products?.length && (
+                          <div
+                            role="region"
+                            aria-label="Recommended products"
+                            tabIndex={0}
+                            className="flex snap-x gap-3 overflow-x-auto scroll-thin py-2 focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            {message.products.map((product) => (
+                              <div
+                                key={product.variantId}
+                                className="w-48 shrink-0 snap-start"
+                              >
+                                <ProductCard product={product} isChat />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <p
+                        className={`text-xs text-muted-foreground ${isUser ? "text-right" : ""
+                          }`}
+                      >
+                        {message.createdAt}
+                      </p>
+                    </div>
+                  </article>
+                );
+              })}
+
+            {loading && (
+              <div role="status" className="space-y-2">
+                <p className="font-semibold">TechStore AI</p>
+
+                <p className="text-muted-foreground motion-safe:animate-pulse">
+                  Finding the right products for you...
+                </p>
               </div>
+            )}
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-semibold tracking-wide text-primary/80 uppercase px-1">
-                  TechStore AI
-                </span>
-
-                <div className="flex items-center gap-2.5 bg-white/70 dark:bg-card/60 backdrop-blur-xl border border-white/40 dark:border-white/10 px-5 py-3.5 rounded-3xl rounded-tl-xs shadow-sm">
-                  <span className="text-sm font-medium text-neutral-600 dark:text-neutral-300 animate-pulse">
-                    Thinking...
-                  </span>
-                </div>
-              </div>
-            </div>
+            <div ref={bottomRef} />
           </div>
         )}
-
-        <div ref={bottomRef} />
       </div>
 
-      <div className="w-full shrink-0 pt-2 pb-20 md:pb-4 bg-background/80 backdrop-blur-md">
-        <div className="max-w-2xl mx-auto">
-          <form
-            onSubmit={handleSubmit}
-            className="flex items-center gap-2 bg-white/80 dark:bg-card/80 backdrop-blur-2xl border border-neutral-200/80 dark:border-neutral-800 rounded-full shadow-2xl shadow-primary/5 p-1.5 transition-all focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10"
+      <div className="mx-auto w-full max-w-3xl shrink-0 py-4">
+        <form
+  onSubmit={handleSubmit}
+  className="flex items-center gap-3 rounded-2xl border bg-card p-2 focus-within:ring-2 focus-within:ring-ring"
+>
+          <label htmlFor="chat-input" className="sr-only">
+            Ask TechStore AI
+          </label>
+
+          <input
+  id="chat-input"
+  value={chatInput}
+  onChange={(e) => setChatInput(e.target.value)}
+  placeholder="Ask anything about our products..."
+  autoComplete="off"
+  className="min-w-0 flex-1 bg-transparent px-3 py-2 outline-none placeholder:text-muted-foreground"
+/>
+
+          <button
+            type="submit"
+            disabled={!chatInput.trim() || loading}
+            aria-label="Send message"
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <input
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Ask AI about products, specs, recommendations..."
-              className="flex-1 bg-transparent px-5 py-2.5 text-sm outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
-            />
+            <ArrowUp size={20} aria-hidden="true" />
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              disabled={!chatInput.trim() || loading}
-              className="bg-linear-to-r from-primary to-purple-600 p-3 rounded-full text-white disabled:opacity-40 transition-transform active:scale-95 shadow-md shadow-primary/30"
-            >
-              <Send size={16} />
-            </button>
-          </form>
-        </div>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          AI recommendations may not always be accurate.
+        </p>
       </div>
-    </div>
+    </section>
   );
 }

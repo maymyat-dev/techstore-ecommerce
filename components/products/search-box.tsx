@@ -1,7 +1,7 @@
 "use client";
 
 import { VariantsWithProduct } from "@/lib/infer-types";
-import React, { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Input } from "../ui/input";
 import { Search } from "lucide-react";
 import Image from "next/image";
@@ -12,26 +12,22 @@ type SearchBoxProps = {
 };
 
 const SearchBox = ({ productWithVariants }: SearchBoxProps) => {
-  const [searchKey, setSearchKey] = useState("");
-  const [searchResults, setSearchResults] = useState<VariantsWithProduct[]>([]);
 
-  useEffect(() => {
-    if (!searchKey.trim()) {
-      setSearchResults([]);
-      return;
-    }
+const [searchKey, setSearchKey] = useState("");
 
-    const q = searchKey.toLowerCase();
+const searchQuery = searchKey.trim().toLowerCase();
 
-    const filtered = productWithVariants.filter((item) =>
-      item.product.title.toLowerCase().includes(q)
-    );
+const searchResults = useMemo(() => {
+  if (!searchQuery) return [];
 
-    setSearchResults(filtered);
-  }, [searchKey, productWithVariants]);
+  return productWithVariants.filter((item) =>
+    item.product.title.toLowerCase().includes(searchQuery)
+  );
+}, [searchQuery, productWithVariants]);
+
 
   return ( 
-    <div className="md:w-1/3 relative">
+    <div className="md:w-1/3 relative ">
 
       <div className="relative w-full">
         <Input
@@ -47,7 +43,7 @@ const SearchBox = ({ productWithVariants }: SearchBoxProps) => {
       </div>
 
 
-      {searchKey && searchResults.length === 0 && (
+      {searchQuery  && searchResults.length === 0 && (
         <div className="absolute top-14 w-full max-w-lg rounded-xl bg-white dark:bg-card z-20 shadow-md p-6 text-center">
           <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
             No products found
@@ -69,17 +65,7 @@ const SearchBox = ({ productWithVariants }: SearchBoxProps) => {
             {searchResults.map((item) => (
               <li key={item.id}>
                 <Link
-                   href={{
-              pathname: `/products/${item.id}`,
-              query: {
-                vid: item.id,
-                productId: item.productId,
-                type: item.colorName,
-                image: item.variantImages[0].image_url,
-                title: item.product.title,
-                price: item.product.price,
-              },
-            }}
+                   href={`/products/${item.id}`}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-600 transition"
                 >
                   <Image

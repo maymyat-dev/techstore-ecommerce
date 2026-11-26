@@ -16,7 +16,7 @@ const UnauthorizedPage = () => {
         <div className="flex justify-center gap-4">
           <Link
             href="/"
-            className="px-4 py-2 rounded bg-black text-white"
+            className="px-4 py-2 rounded"
           >
             Go Home
           </Link>

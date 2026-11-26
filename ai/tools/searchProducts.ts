@@ -2,26 +2,26 @@ import { db } from "@/server";
 import { products, productVariants, variantImages } from "@/server/schema";
 
 import { tool } from "ai";
-
 import { z } from "zod";
-import { ilike, eq, and, lte, or, desc, gte, notIlike } from "drizzle-orm";
-import { SYNONYM_MAP } from "@/lib/constants";
 
-type ProductSearchResult = {
-  id: number;
-  title: string;
-  description: string;
-  price: number;
-  variantId: number | null;
-  color: string | null;
-  category: string | null;
-  image_url: string | null;
-  name: string | null;
-  size: string | null;
-  order: number | null;
-};
+import {
+  ilike,
+  eq,
+  and,
+  lte,
+  or,
+  desc,
+  asc,
+  gte,
+  notIlike,
+  type SQL,
+} from "drizzle-orm";
+
+import { SYNONYM_MAP } from "@/lib/constants";
+import type { ProductCardData } from "@/types/product";
+
 export const createSearchProductsTool = (
-  setProducts: (p: ProductSearchResult[]) => void,
+  setProducts: (products: ProductCardData[]) => void,
 ) => {
   return tool({
     description: "Search products from TechStore database",
@@ -41,7 +41,8 @@ export const createSearchProductsTool = (
         searchQuery = searchQuery.replace(regex, value);
       });
 
-      const words = searchQuery.split(/\s+/).filter((w) => w.length > 0);
+      const words = searchQuery.split(/\s+/).filter((word) => word.length > 0);
+
       const modelNumber = words.find((word) => /^\d+$/.test(word));
 
       const priceStopWords = [
@@ -61,6 +62,7 @@ export const createSearchProductsTool = (
         const wordAsNumber = Number(cleanWord);
 
         const isPriceStopWord = priceStopWords.includes(cleanWord);
+
         const isPriceValue =
           (!isNaN(wordAsNumber) &&
             maxPrice !== undefined &&
@@ -72,28 +74,26 @@ export const createSearchProductsTool = (
         return !isPriceStopWord && !isPriceValue && !isModelNumber;
       });
 
-      let conditions = [];
+      const conditions: SQL[] = [];
 
       if (category) {
         conditions.push(ilike(productVariants.colorName, `%${category}%`));
       }
-      console.log("Final Search Query:", searchQuery);
-      console.log("Search Words:", searchWords);
-      console.log("Conditions Length:", conditions.length);
 
-      if (searchWords.length > 0) {
-        searchWords.forEach((word) => {
-          if (word !== category?.toLowerCase()) {
-            conditions.push(
-              or(
-                ilike(products.title, `%${word}%`),
-                ilike(products.description, `%${word}%`),
-                ilike(productVariants.colorName, `%${word}%`),
-              ),
-            );
+      searchWords.forEach((word) => {
+        if (word !== category?.toLowerCase()) {
+          const condition = or(
+            ilike(products.title, `%${word}%`),
+            ilike(products.description, `%${word}%`),
+            ilike(productVariants.colorName, `%${word}%`),
+          );
+
+          if (condition) {
+            conditions.push(condition);
           }
-        });
-      }
+        }
+      });
+
       if (modelNumber) {
         const isPro = searchQuery.includes("pro");
         const isMax = searchQuery.includes("max");
@@ -106,18 +106,21 @@ export const createSearchProductsTool = (
             ilike(products.title, `%iphone ${modelNumber} pro max%`),
           );
         } else if (isPro) {
-          conditions.push(
-            and(
-              ilike(products.title, `%iphone ${modelNumber} pro%`),
-              notIlike(products.title, `%pro max%`),
-            ),
+          const condition = and(
+            ilike(products.title, `%iphone ${modelNumber} pro%`),
+            notIlike(products.title, "%pro max%"),
           );
+
+          if (condition) {
+            conditions.push(condition);
+          }
         } else if (isPlus) {
           conditions.push(
             ilike(products.title, `%iphone ${modelNumber} plus%`),
           );
         }
       }
+
       if (maxPrice !== undefined) {
         conditions.push(lte(products.price, maxPrice));
       }
@@ -129,49 +132,64 @@ export const createSearchProductsTool = (
       const whereCondition =
         conditions.length > 0 ? and(...conditions) : undefined;
 
+     
+      const firstImages = db
+        .selectDistinctOn([variantImages.variantId], {
+          variantId: variantImages.variantId,
+          imageUrl: variantImages.image_url,
+        })
+        .from(variantImages)
+        .orderBy(
+          asc(variantImages.variantId),
+          asc(variantImages.order),
+          asc(variantImages.id),
+        )
+        .as("first_images");
+
+      
       const results = await db
         .select({
-          id: products.id,
+          productId: products.id,
+          variantId: productVariants.id,
           title: products.title,
           description: products.description,
           price: products.price,
-          variantId: productVariants.id,
           color: productVariants.color,
-          category: productVariants.colorName,
-          image_url: variantImages.image_url,
-          name: variantImages.name,
-          size: variantImages.size,
-          order: variantImages.order,
+          type: productVariants.colorName,
+          imageUrl: firstImages.imageUrl,
         })
         .from(products)
-        .leftJoin(productVariants, eq(products.id, productVariants.productId))
-        .leftJoin(
-          variantImages,
-          eq(productVariants.id, variantImages.variantId),
-        )
+        .innerJoin(productVariants, eq(products.id, productVariants.productId))
+        .leftJoin(firstImages, eq(productVariants.id, firstImages.variantId))
         .where(whereCondition)
-        .orderBy(desc(products.createdAt))
+        .orderBy(desc(products.createdAt), desc(productVariants.id))
         .limit(20);
 
-      const uniqueResults = [
-        ...new Map(results.map((item) => [item.variantId, item])).values(),
-      ];
+    
+      const normalizedProducts: ProductCardData[] = results.map((item) => ({
+        variantId: item.variantId,
+        productId: item.productId,
+        title: item.title,
+        price: item.price,
+        type: item.type,
+        description: item.description,
+        imageUrl: item.imageUrl ?? "/images/placeholder-product.png",
+      }));
 
-      const aiResults = uniqueResults.map((p) => ({
-        title: p.title,
-        price: p.price,
-        color: p.color,
-        category: p.category,
-        image: p.image_url,
-        description: p.description
+   
+      const aiResults = results.map((item) => ({
+        title: item.title,
+        price: item.price,
+        color: item.color,
+        category: item.type,
+        image: item.imageUrl,
+        description: item.description
           .replace(/<[^>]*>/g, " ")
           .replace(/\s+/g, " ")
           .trim(),
       }));
 
-      setProducts(uniqueResults);
-
-      console.log("DB results found:", aiResults);
+      setProducts(normalizedProducts);
 
       return {
         success: aiResults.length > 0,

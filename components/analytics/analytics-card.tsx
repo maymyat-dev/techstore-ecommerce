@@ -1,28 +1,45 @@
-import { Card, CardHeader } from "../ui/card"
+import type { ReactNode } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 type AnalyticsCardProps = {
-    count: number,
-    title: string,
-    icon: React.ReactNode
-    color: string
-}
+  count: number;
+  title: string;
+  icon: ReactNode;
+  color: string;
+};
 
-const AnalyticsCard = ({ title, count, icon, color }: AnalyticsCardProps) => {
+const AnalyticsCard = ({
+  title,
+  count,
+  icon,
+  color,
+}: AnalyticsCardProps) => {
   return (
-    <div className="bg-white dark:bg-card shadow-sm rounded-xl p-5 border hover:shadow-md transition">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-gray-500">{title}</p>
-          <h2 className="text-2xl font-bold mt-1">{count}</h2>
+    <Card>
+      <CardContent className="flex items-center justify-between gap-4">
+        <div className="min-w-0 space-y-2">
+          <h2 className="font-medium text-muted-foreground">
+            {title}
+          </h2>
+
+          <p className="text-3xl font-semibold tabular-nums">
+            {count.toLocaleString()}
+          </p>
         </div>
 
-        <div className={`p-3 rounded-full ${color}`}>
+        <div
+          aria-hidden="true"
+          className={cn(
+            "flex size-11 shrink-0 items-center justify-center rounded-xl",
+            color,
+          )}
+        >
           {icon}
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 
-
-export default AnalyticsCard
+export default AnalyticsCard;

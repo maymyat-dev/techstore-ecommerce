@@ -24,12 +24,18 @@ export default async function Home({
   return (
     <main>
       <MainVisual />
+
       <Benefits />
-      <div className="flex justify-between md:flex-row-reverse flex-col gap-4 mb-5">
-        <SearchBox productWithVariants={products} />
-      <TagFilter />
+
+      <div className="mx-auto mb-10 max-w-360 px-4 sm:px-6 lg:px-10 md:mb-20">
+        <div className="mb-5 flex flex-col gap-4 md:flex-row-reverse md:items-center md:justify-between">
+          <SearchBox productWithVariants={products} />
+          <TagFilter />
+        </div>
+
+        <Products searchParams={searchParams} />
       </div>
-      <Products searchParams={searchParams} />
+
       <TradeInSection />
     </main>
   );

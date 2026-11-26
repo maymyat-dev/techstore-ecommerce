@@ -1,87 +1,123 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { ShoppingBasket } from "lucide-react";
+import { Handbag } from "lucide-react";
+import { toast } from "sonner";
+
 import formatCurrency from "@/lib/formatCurrency";
+import { useCartStore } from "@/store/cart-store";
+import { cn } from "@/lib/utils";
+import type { ProductCardData } from "@/types/product";
 
 interface ProductCardProps {
-  product: any;
+  product: ProductCardData;
   isChat?: boolean;
 }
 
-export const ProductCard = ({ product, isChat = false }: ProductCardProps) => {
-  const id = product.variantId || product.id;
-  const productId = product.productId || product.id;
-  const title = product.product?.title || product.title;
-  const price = product.product?.price || product.price;
-  const type = product.colorName || product.type;
-  const rawDescription = product.product?.description || product.description;
+export const ProductCard = ({
+  product,
+  isChat = false,
+}: ProductCardProps) => {
+  const {
+    variantId,
+    productId,
+    title,
+    price,
+    type,
+    description: rawDescription,
+    imageUrl,
+  } = product;
 
+  const description = rawDescription
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-  const cleanDescription = rawDescription
-    ? rawDescription.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim()
-    : "";
+  const productLabel = type ? `${title} - ${type}` : title;
 
-  const imageUrl =
-    product.variantImages?.[0]?.image_url ||
-    product.image_url ||
-    "/images/placeholder-product.png";
+  const addToCart = useCartStore((state) => state.addToCart);
+
+  const handleAddToCart = () => {
+    addToCart({
+      id: productId,
+      image: imageUrl,
+      name: title,
+      price,
+      variant: {
+        variantId,
+        quantity: 1,
+      },
+    });
+
+    toast.success("Added to cart", {
+      description: `${title} × 1`,
+      duration: 1500,
+    });
+  };
 
   return (
-    <Link
-      href={{
-        pathname: `/products/${id}`,
-        query: {
-          vid: id,
-          productId: productId,
-          type: type,
-          image: imageUrl,
-          title: title,
-          price: price,
-        },
-      }}
-      className={`group relative flex flex-col justify-between rounded-2xl bg-card border border-border/60 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5 transition-all ${
-        isChat ? "p-2.5" : "p-3 sm:p-4"
-      }`}
+    <article
+      className={cn(
+        "group flex h-full min-w-0 flex-col rounded-xl border bg-card",
+        "motion-safe:transition-shadow hover:shadow-md",
+        isChat ? "p-2" : "p-3",
+      )}
     >
-      <div>
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-neutral-100 dark:bg-neutral-900/80 mb-3 border border-black/5 dark:border-white/5 flex items-center justify-center p-3">
+      <Link
+        href={`/products/${variantId}`}
+        aria-label={`View details for ${productLabel}`}
+        className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <div className="relative aspect-5/4 overflow-hidden rounded-lg">
           <Image
             src={imageUrl}
-            alt={title}
+            alt={productLabel}
             fill
-            sizes="(max-width: 768px) 50vw, 33vw"
-            className="object-contain p-2 transition-transform group-hover:scale-105"
+            sizes={
+              isChat
+                ? "180px"
+                : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            }
+            className="object-contain p-1.5 motion-safe:transition-transform motion-safe:group-hover:scale-105"
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1 pt-2">
           {type && (
-            <p className="text-[10px] text-primary font-bold uppercase tracking-wider">
+            <p className="text-xs text-muted-foreground">
               {type}
             </p>
           )}
 
-          <h3 className="font-semibold text-foreground truncate group-hover:text-primary transition-colors text-xs sm:text-sm">
+          <h3 className="line-clamp-2 font-semibold">
             {title}
           </h3>
 
-          {cleanDescription && (
-            <p className="text-[11px] sm:text-xs text-muted-foreground line-clamp-1 leading-normal opacity-80">
-              {cleanDescription}
+          {!isChat && description && (
+            <p className="line-clamp-1 text-xs text-muted-foreground">
+              {description}
             </p>
           )}
         </div>
-      </div>
+      </Link>
 
-      <div className="flex items-center justify-between pt-3 mt-2 border-t border-border/40">
-        <p className="font-bold text-xs sm:text-sm text-foreground">
-          {formatCurrency(price)}
-        </p>
+      <div className="mt-auto pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+          <p className="font-semibold tabular-nums">
+            {formatCurrency(price)}
+          </p>
 
-        <div className="bg-primary/10 rounded-full text-primary group-hover:bg-primary group-hover:text-white transition-all p-1.5 sm:p-2 shrink-0">
-          <ShoppingBasket className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            aria-label={`Add ${productLabel} to cart`}
+            className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <Handbag size={18} aria-hidden="true" />
+          </button>
         </div>
       </div>
-    </Link>
+    </article>
   );
 };

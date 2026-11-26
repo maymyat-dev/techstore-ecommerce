@@ -8,7 +8,6 @@ const Products = async ({
 }: {
   searchParams: { page?: string; tag?: string };
 }) => {
-  const PLACEHOLDER_IMAGE = "/images/placeholder-product.png";
 
   const page = Number(searchParams.page) || 1;
   const tag = searchParams.tag || "iphone";
@@ -40,11 +39,14 @@ const Products = async ({
 
   return (
     <main>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
-      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+  {products.map((product) => (
+    <ProductCard
+      key={product.variantId}
+      product={product}
+    />
+  ))}
+</div>
 
       <div className="mt-10 flex justify-center">
         <CommonPagination totalPages={totalPages} currentPage={page} />

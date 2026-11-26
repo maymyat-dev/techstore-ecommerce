@@ -68,6 +68,7 @@
     "recharts": "^2.15.4",
     "rehype-raw": "^7.0.0",
     "resend": "^6.1.2",
+    "server-only": "^0.0.1",
     "sonner": "^2.0.7",
     "stripe": "^20.0.0",
     "tailwind-merge": "^3.3.1",

@@ -1,28 +1,15 @@
 import { auth } from "@/server/auth";
 import { NextResponse } from "next/server";
 
-const ADMIN_ROUTES = [
-  "/dashboard/analytics",
-  "/dashboard/create-product",
-  "/dashboard/products",
-];
-
 export default auth((request) => {
-  const session = request.auth; 
-  const path = request.nextUrl.pathname;
+  const session = request.auth;
 
-  const isAdminRoute = ADMIN_ROUTES.some((route) => path.startsWith(route));
+  if (!session?.user) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
 
-  if (isAdminRoute) {
-    if (!session) {
-      return NextResponse.redirect(
-        new URL("/", request.url), 
-      );
-    }
-
-    if (session.user.role !== "admin") {
-      return NextResponse.redirect(new URL("/unauthorized", request.url));
-    }
+  if (session.user.role !== "admin") {
+    return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 
   return NextResponse.next();

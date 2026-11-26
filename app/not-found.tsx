@@ -5,7 +5,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <div className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      <h1 className="absolute text-9xl font-bold dark:text-white/5 text-[#4b008217] select-none">
+      <h1 className="absolute text-9xl font-bold text-[#4b008217] select-none">
         404
       </h1>
       <div className="relative z-10 text-center max-w-2xl px-6">

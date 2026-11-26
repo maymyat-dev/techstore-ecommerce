@@ -1,87 +1,73 @@
-import React from "react";
 import Link from "next/link";
-import { AppleIcon } from "lucide-react";
+
+const FOOTER_SECTIONS = [
+  {
+    title: "Support",
+    links: [
+      { label: "Help Center", href: "/support" },
+      { label: "Contact Support", href: "/support" },
+      { label: "Shipping & Returns", href: "/support" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Careers", href: "/careers" },
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
+  },
+] as const;
 
 const Footer = () => {
   return (
-    <footer className=" bg-white dark:bg-card border-t  border-t-slate-60">
-      <div className="mx-auto max-w-7xl px-6 py-12">
-        <div className="grid gap-10 md:grid-cols-3">
-          <div className="space-y-4">
-            <div className="flex items-center">
-              <AppleIcon className="mr-2" size={30} fill="black" />
-              <span className="font-bold text-lg text-neutral-900 dark:text-white">
-                TechStore
-              </span>
-            </div>
-            <p className="max-w-sm text-sm leading-relaxed opacity-70">
-              Premium technology products crafted with performance, precision,
-              and modern design in mind.
-            </p>
-          </div>
+    <footer className="mx-auto w-full max-w-360 mb-10 px-4 sm:px-6 md:mb-20 lg:px-10">
+      <div className="grid grid-cols-2 gap-6 border-t pt-10 md:grid-cols-3">
+        <div className="col-span-2 space-y-3 md:col-span-1">
+          <Link
+            href="/"
+            className="inline-block rounded-sm text-lg font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          >
+            TechStore
+          </Link>
 
-          <div>
-            <h4 className="mb-4 text-sm font-semibold">Support</h4>
-            <ul className="space-y-3 text-sm opacity-70">
-              <li>
-                <Link href="/support" className="transition hover:text-primary">
-                  Help Center
-                </Link>
-              </li>
-              <li>
-                <Link href="/support" className="transition hover:text-primary">
-                  Contact Support
-                </Link>
-              </li>
-              <li>
-                <Link href="/support" className="transition hover:text-primary">
-                  Shipping & Returns
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 text-sm font-semibold">Company</h4>
-            <ul className="space-y-3 text-sm opacity-70">
-              <li>
-                <Link href="/about" className="transition hover:text-primary">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link href="/careers" className="transition hover:text-primary">
-                  Careers
-                </Link>
-              </li>
-              <li>
-                <Link href="/privacy" className="transition hover:text-primary">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link href="/terms" className="transition hover:text-primary">
-                  Terms of Service
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-12 flex flex-col  items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
-          <p className="text-xs opacity-60">
-            © {new Date().getFullYear()} TechStore. All rights reserved.
+          <p className="max-w-xs text-muted-foreground">
+            Premium technology products crafted with
+            performance, precision, and modern design in mind.
           </p>
-
-          <div className="flex gap-5 text-sm opacity-70">
-            <Link href="/privacy" className="transition hover:text-primary">
-              Privacy
-            </Link>
-            <Link href="/terms" className="transition hover:text-primary">
-              Terms
-            </Link>
-          </div>
         </div>
+
+        {FOOTER_SECTIONS.map((section) => (
+          <nav
+            key={section.title}
+            aria-label={`Footer ${section.title}`}
+          >
+            <h2 className="mb-4 font-semibold">
+              {section.title}
+            </h2>
+
+            <ul className="space-y-2">
+              {section.links.map((link) => (
+                <li key={link.label}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-6 items-center rounded-sm text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+
+      <div className="mt-8 border-t pt-5">
+        <p className="text-xs text-muted-foreground">
+          © {new Date().getFullYear()} TechStore.
+          All rights reserved.
+        </p>
       </div>
     </footer>
   );

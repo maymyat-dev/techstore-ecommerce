@@ -1,66 +1,83 @@
 import AnalyticsCard from "@/components/analytics/analytics-card";
 import AnalyticsChart from "@/components/analytics/analytics-chart";
 import { analytics, weeklyAnalytics } from "@/server/actions/analytics";
-
-import {
-  Clock,
-  CheckCircle2,
-  Users,
-  Package,
-} from "lucide-react";
+import { Clock, CheckCircle2, Users, Package } from "lucide-react";
 
 const AnalyticsPage = async () => {
-  const data = await analytics();
-  const weeklyAnalyticsData = await weeklyAnalytics();
-  console.log("weeklyAnalyticsData", weeklyAnalyticsData);
+  const [data, weeklyAnalyticsData] = await Promise.all([
+    analytics(),
+    weeklyAnalytics(),
+  ]);
 
   if (!data) {
-    return <main className="p-6"><p>No data available</p></main>;
+    return (
+      <main className="space-y-4">
+        <h1 className="text-xl font-semibold">
+          Dashboard Analytics
+        </h1>
+
+        <p className="text-muted-foreground">
+          Unable to load analytics. Please try again later.
+        </p>
+      </main>
+    );
   }
 
   const stats = [
     {
       title: "Pending Orders",
       count: data.pendingOrders,
-      icon: <Clock size={20} />,
-      color: "bg-amber-100 text-amber-600",
+      icon: Clock,
+      color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
     },
     {
       title: "Completed Orders",
       count: data.completedOrders,
-      icon: <CheckCircle2 size={20} />,
-      color: "bg-emerald-100 text-emerald-600",
+      icon: CheckCircle2,
+      color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
     },
     {
       title: "Total Users",
       count: data.totalUsers,
-      icon: <Users size={20} />,
-      color: "bg-blue-100 text-blue-600",
+      icon: Users,
+      color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
     },
     {
       title: "Total Products",
       count: data.productCount,
-      icon: <Package size={20} />,
-      color: "bg-purple-100 text-purple-600",
+      icon: Package,
+      color: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
     },
   ];
 
   return (
-    <main>
-      <h1 className="text-xl font-semibold mb-5">Dashboard Analytics</h1>
+    <main className="space-y-6">
+      <h1 className="text-xl font-semibold">
+        Dashboard Analytics
+      </h1>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-5">
-        {stats.map((item, i) => (
+      <section
+        aria-label="Analytics overview"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        {stats.map(({ title, count, icon: Icon, color }) => (
           <AnalyticsCard
-            key={i}
-            title={item.title}
-            count={item.count}
-            icon={item.icon}
-            color={item.color}
+            key={title}
+            title={title}
+            count={count}
+            icon={<Icon size={20} aria-hidden="true" />}
+            color={color}
           />
         ))}
-      </div>
-      <AnalyticsChart chartData={weeklyAnalyticsData!} />
+      </section>
+
+      {weeklyAnalyticsData ? (
+        <AnalyticsChart chartData={weeklyAnalyticsData} />
+      ) : (
+        <p className="text-muted-foreground">
+          Unable to load weekly analytics.
+        </p>
+      )}
     </main>
   );
 };

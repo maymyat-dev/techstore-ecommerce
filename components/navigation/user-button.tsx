@@ -1,99 +1,108 @@
+
 "use client";
 
-import React from "react";
-import { Button } from "../ui/button";
-import { Session } from "next-auth";
-import { LogIn, LogOut, Settings, Truck } from "lucide-react";
-import { signOut } from "next-auth/react";
 import Link from "next/link";
+import type { Session } from "next-auth";
+import { signOut } from "next-auth/react";
+import { LogIn, LogOut } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 
 type UserButtonProps = {
   user?: Session["user"];
 };
 
-const UserButton = ({ user }: UserButtonProps) => {
+export default function UserButton({ user }: UserButtonProps) {
+  const initials = (user?.name || user?.email || "U")
+    .slice(0, 2)
+    .toUpperCase();
+
+  if (!user?.email) {
+    return (
+      <Button asChild size="sm" className="rounded-full bg-secondary text-secondary-foreground hover:bg-accent">
+        <Link href="/auth/login">
+          <LogIn className="size-4" />
+          Sign In
+        </Link>
+      </Button>
+    );
+  }
+
   return (
-    <div className="flex items-center">
-      <div className="hidden md:block">
-        {user?.email && (
-        <span className="mr-3 text-sm text-muted-foreground">
-          👋 Welcome,{" "}
-          <span className="font-semibold text-foreground">
-            {user.name?.slice(0, 5) ?? user.email}
-          </span>
+    <div className="flex items-center gap-3">
+      <span className="hidden text-sm text-muted-foreground lg:block">
+        Welcome,{" "}
+        <span className="font-medium text-foreground">
+          {user.name || user.email}
         </span>
-      )}
-      </div>
+      </span>
 
-      {user?.email ? (
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <button className="relative group focus:outline-none">
-              <Avatar className="ring-2 ring-primary/40 transition-transform duration-300 group-hover:scale-105">
-                <AvatarImage
-                  src={user.image!}
-                  alt={`${user.name ?? "User"}'s avatar`}
-                />
-                <AvatarFallback className="bg-primary text-white font-bold">
-                  {user.name ? user.name.slice(0, 2).toUpperCase() : "US"}
-                </AvatarFallback>
-              </Avatar>
-              <span className="absolute -inset-1 rounded-full opacity-0 group-hover:opacity-30 blur-md bg-primary transition-all duration-300" />
-            </button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent
-            align="end"
-            sideOffset={8}
-            className="w-60 p-3 shadow-xl border border-border/50 rounded-2xl animate-in fade-in-80 slide-in-from-top-2 bg-background/95 backdrop-blur-sm"
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label="Open account menu"
+            className="rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-primary text-white shadow-md hover:scale-95 transition-all duration-300 ease-in-out">
-              <Avatar>
-                <AvatarImage src={user.image!} alt={`${user.name ?? "User"}'s avatar`} />
-                <AvatarFallback className="bg-white text-primary font-bold">
-                  {user.name ? user.name.slice(0, 2).toUpperCase() : "US"}
-                </AvatarFallback>
-              </Avatar>
-              <div>
-                <h3 className="font-semibold text-sm">{user.name}</h3>
-                <p className="text-xs opacity-90">{user.email}</p>
-              </div>
+            <Avatar className="size-9">
+              <AvatarImage
+                src={user.image || undefined}
+                alt={user.name || "User"}
+              />
+              <AvatarFallback className="bg-secondary text-secondary-foreground text-xs font-medium">
+                {initials}
+              </AvatarFallback>
+            </Avatar>
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="end"
+          sideOffset={8}
+          className="w-60 rounded-xl p-2"
+        >
+          <div className="flex items-center gap-3 px-2 py-3">
+            <Avatar className="size-10">
+              <AvatarImage
+                src={user.image || undefined}
+                alt={user.name || "User"}
+              />
+              <AvatarFallback>{initials}</AvatarFallback>
+            </Avatar>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium">
+                {user.name || "User"}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {user.email}
+              </p>
             </div>
+          </div>
 
-            <DropdownMenuSeparator className="my-3" />
+          <DropdownMenuSeparator />
 
-            <DropdownMenuItem
-              onClick={async () => {
-                await signOut({redirect: false});
-                window.location.href ="/"
-              }}
-              className="cursor-pointer flex items-center gap-3 text-sm font-medium"
-            >
-              <LogOut className="w-6 h-6" />
-              Log out
-              <DropdownMenuShortcut>⇧⌘Q</DropdownMenuShortcut>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        <Button asChild className="bg-primary text-primary-foreground rounded-full ">
-          <Link href="/auth/login" className="flex items-center">
-            <LogIn className="mr-1" size={16} /> Sign In
-          </Link>
-        </Button>
-      )}
+          <DropdownMenuItem
+            onSelect={() => signOut({ callbackUrl: "/" })}
+            className="cursor-pointer"
+          >
+            <LogOut className="size-4" />
+            Log out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
-};
-
-export default UserButton;
+}

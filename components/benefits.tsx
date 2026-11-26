@@ -1,5 +1,9 @@
-import { ShieldCheck, Truck } from "lucide-react";
-import { FcOnlineSupport } from "react-icons/fc";
+
+import {
+  Headset,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 
 const benefits = [
   {
@@ -9,13 +13,13 @@ const benefits = [
       "Get your products delivered straight to your doorstep at no extra cost.",
   },
   {
-    icon: ShieldCheck,
-    title: "AppleCare+",
-    description:
-      "Shop with confidence using our comprehensive AppleCare+ protection plans.",
-  },
+  icon: ShieldCheck,
+  title: "Secure Checkout",
+  description:
+    "Shop with confidence using our secure payment experience.",
+},
   {
-    icon: FcOnlineSupport,
+    icon: Headset,
     title: "24/7 Support",
     description:
       "Our friendly support team is always available to help you anytime.",
@@ -24,38 +28,51 @@ const benefits = [
 
 export default function WhyShopWithUsSection() {
   return (
-    <section className="w-full md:mb-20 mb-10">
-      <div className="">
-        <div className="mb-8 text-center">
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-gray-900 dark:text-white">
-            The <span className="text-primary">TechStore</span> Difference
-          </h2>
+    <section
+      aria-labelledby="benefits-heading"
+      className="mb-10 md:mb-20 px-4 sm:px-6 lg:px-10 max-w-360 mx-auto"
+    >
+      <div className="mb-10 text-center">
+        <h2
+          id="benefits-heading"
+          className="text-3xl font-semibold tracking-tight md:text-4xl"
+        >
+          The TechStore Difference
+        </h2>
 
-          <div className="mx-auto mt-2 h-1 w-16 rounded-full bg-primary" />
-
-          <p className="mt-4 text-gray-600 dark:text-gray-400">
-            Why you should shop with us
-          </p>
-        </div>
-
-        <ul className="grid gap-8 sm:grid-cols-2 md:grid-cols-3">
-          {benefits.map((item, index) => {
-            const Icon = item.icon;
-            return (
-              <li
-                key={index}
-                className="group rounded-xl bg-white dark:bg-card p-6 shadow-sm border border-black/5 dark:border-white/10 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-xl hover:shadow-primary/10"
-              >
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="h-6 w-6" />
-                </div>
-                <h3 className="mb-2 text-lg font-semibold">{item.title}</h3>
-                <p className="text-sm">{item.description}</p>
-              </li>
-            );
-          })}
-        </ul>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Why you should shop with us
+        </p>
       </div>
+
+      <ul className="grid gap-4 md:grid-cols-3">
+        {benefits.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <li
+              key={item.title}
+              className="rounded-2xl border border-border p-6 bg-card"
+            >
+              <div className="mb-6 flex size-11 items-center justify-center rounded-full bg-secondary">
+                <Icon
+                  className="size-5 text-foreground"
+                  strokeWidth={1.6}
+                  aria-hidden="true"
+                />
+              </div>
+
+              <h3 className="mb-2 text-lg font-semibold">
+                {item.title}
+              </h3>
+
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {item.description}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

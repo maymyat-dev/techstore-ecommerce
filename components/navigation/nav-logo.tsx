@@ -1,14 +1,24 @@
-import { AppleIcon, ShoppingCart } from 'lucide-react'
-import Link from 'next/link'
-import React from 'react'
 
-const NavLogo = () => {
+import Link from "next/link";
+
+export default function NavLogo() {
   return (
-      <Link href={'/'} className='flex items-center'>
-          <AppleIcon className='mr-2' size={30} fill="black" />
-          <span className='font-bold text-lg text-neutral-900 dark:text-white'>TechStore</span>
-        </Link>
-  )
+    <Link
+      href="/"
+      aria-label="TechStore Home"
+      className="
+        inline-flex shrink-0 items-center
+        text-foreground
+        transition-opacity duration-200
+        hover:opacity-80
+        focus-visible:outline-2
+        focus-visible:outline-offset-4
+        focus-visible:outline-primary
+      "
+    >
+      <span className="text-lg font-semibold tracking-tight">
+        TechStore
+      </span>
+    </Link>
+  );
 }
-
-export default NavLogo
