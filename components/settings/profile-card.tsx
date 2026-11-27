@@ -97,7 +97,6 @@ const ProfileCard = ({
 
               <ProfileForm
                 name={name}
-                email={email}
                 setIsOpen={handleClose}
               />
 
@@ -127,7 +126,6 @@ const ProfileCard = ({
               <div className="p-4">
                 <ProfileForm
                   name={name}
-                  email={email}
                   setIsOpen={handleClose}
                 />
               </div>
