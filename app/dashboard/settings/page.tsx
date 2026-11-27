@@ -74,7 +74,6 @@ const SettingsPage = async () => {
 
                 <TwoFactorAuthentication
   isTwoFactorEnabled={user.isTwoFactorEnabled ?? false}
-  email={user.email}
 />
               </div>
             </section>
