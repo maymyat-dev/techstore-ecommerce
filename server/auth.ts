@@ -22,8 +22,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
   callbacks: {
     async jwt({ token, user, trigger }) {
-      if (!token.sub) return token;
+      if (!token.sub) {
+        return token;
+      }
 
+      // Fetch latest user data on sign-in or session update
       if (user || trigger === "update") {
         const existingUser = await db.query.users.findFirst({
           where: eq(users.id, token.sub),
@@ -37,7 +40,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           },
         });
 
-        if (!existingUser) return null;
+        if (!existingUser) {
+          return null;
+        }
 
         const existingAccount = await db.query.accounts.findFirst({
           where: eq(accounts.userId, existingUser.id),
@@ -50,7 +55,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.email = existingUser.email;
         token.image = existingUser.image;
         token.role = existingUser.role;
-        token.isTwoFactorEnabled = existingUser.isTwoFactorEnabled;
+        token.isTwoFactorEnabled = existingUser.isTwoFactorEnabled ?? false;
         token.isOauth = Boolean(existingAccount);
       }
 
@@ -58,15 +63,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
 
     async session({ session, token }) {
-      if (!session.user || !token.sub) return session;
+      if (!session.user || !token.sub) {
+        return session;
+      }
 
       session.user.id = token.sub;
       session.user.name = token.name;
       session.user.email = token.email ?? "";
-      session.user.image = token.image as string;
+
+      session.user.image = typeof token.image === "string" ? token.image : "";
+
       session.user.role = token.role as string;
-      session.user.isTwoFactorEnabled = token.isTwoFactorEnabled as boolean;
-      session.user.isOauth = token.isOauth as boolean;
+      session.user.isTwoFactorEnabled = token.isTwoFactorEnabled === true;
+      session.user.isOauth = token.isOauth === true;
 
       return session;
     },
@@ -87,7 +96,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       authorize: async (credentials) => {
         const validatedData = loginSchema.safeParse(credentials);
 
-        if (!validatedData.success) return null;
+        if (!validatedData.success) {
+          return null;
+        }
 
         const { email, password } = validatedData.data;
 
@@ -95,11 +106,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           where: eq(users.email, email),
         });
 
-        if (!user?.password) return null;
+        if (!user?.password) {
+          return null;
+        }
 
         const isMatch = await bcrypt.compare(password, user.password);
 
-        if (!isMatch) return null;
+        if (!isMatch) {
+          return null;
+        }
 
         return {
           id: user.id,
@@ -113,7 +128,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
   events: {
     createUser: async ({ user }) => {
-      if (!user.id || !user.email) return;
+      if (!user.id || !user.email) {
+        return;
+      }
 
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
         apiVersion: "2026-02-25.clover",

@@ -31,7 +31,7 @@ const AdminSidebar = ({ routes }: AdminSidebarProps) => {
   return (
     <Sidebar>
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup >
           <SidebarGroupLabel className="px-3 py-6 font-semibold">
             Admin Management
           </SidebarGroupLabel>

@@ -65,9 +65,14 @@
 
   --ring: #71717a;
 
-  --sidebar-primary: #18181b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #71717a;
+  --sidebar: #ffffff;
+    --sidebar-foreground: #18181b;
+    --sidebar-primary: #18181b;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f4f4f5;
+    --sidebar-accent-foreground: #18181b;
+    --sidebar-border: #e0e2e5;
+    --sidebar-ring: #71717a;
 
   --border: #e0e2e5;
   --card: #ffffffff;

@@ -1,6 +1,6 @@
 "use client";
-import { Session } from "next-auth";
-import React, { useState } from "react";
+
+import { useState } from "react";
 import { SettingCard } from "./settings-card";
 import { UserRoundPen } from "lucide-react";
 import {
@@ -13,9 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "../ui/input";
-import { Button } from "../ui/button";
-import useMediaQuery from "@/hooks/useMediaQuery";
 import {
   Drawer,
   DrawerClose,
@@ -26,30 +23,60 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
+import { Button } from "../ui/button";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import ProfileForm from "./profile-form";
 import AvatarUploadForm from "./avatar-upload-form";
 
 type ProfileCardProps = {
-  session: Session;
+  name: string;
+  email: string;
+  image: string | null;
 };
 
-const ProfileCard = ({ session }: ProfileCardProps) => {
+const ProfileCard = ({
+  name,
+  email,
+  image,
+}: ProfileCardProps) => {
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleOpen = () => {
+  const handleClose = () => {
     setIsOpen(false);
-  }
+  };
+
+  const editButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label="Edit profile"
+      className="h-10 w-10 shrink-0"
+    >
+      <UserRoundPen
+        className="h-5 w-5"
+        aria-hidden="true"
+      />
+    </Button>
+  );
 
   return (
     <SettingCard>
-      <div className="flex justify-between items-start gap-2 rounded-2xl">
-        <div className="md:flex flex-none md:gap-2">
-          <AvatarUploadForm name={ session.user?.name! } image={session.user?.image} email={session.user?.email!} />
-          <div className="mt-2 md:mt-0">
-            <h3 className="text-lg font-semibold">{session.user?.name}</h3>
-            <p className="text-sm text-muted-foreground">
-              {session.user?.email}
+      <div className="flex items-start justify-between gap-2 rounded-2xl">
+        <div className="min-w-0 md:flex md:gap-2">
+          <AvatarUploadForm
+            name={name}
+            image={image}
+          />
+
+          <div className="mt-2 min-w-0 md:mt-0">
+            <h3 className="break-words text-lg font-semibold">
+              {name}
+            </h3>
+
+            <p className="break-all text-sm text-muted-foreground">
+              {email}
             </p>
           </div>
         </div>
@@ -57,8 +84,9 @@ const ProfileCard = ({ session }: ProfileCardProps) => {
         {isDesktop ? (
           <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-              <UserRoundPen className="w-5 h-5 text-muted-foreground hover:text-black cursor-pointer" />
+              {editButton}
             </DialogTrigger>
+
             <DialogContent>
               <DialogHeader className="items-center">
                 <DialogTitle>Edit Profile</DialogTitle>
@@ -66,13 +94,15 @@ const ProfileCard = ({ session }: ProfileCardProps) => {
                   This will be your public display name.
                 </DialogDescription>
               </DialogHeader>
+
               <ProfileForm
-                name={session.user?.name!}
-                email={session.user?.email!}
-                setIsOpen = {handleOpen}
+                name={name}
+                email={email}
+                setIsOpen={handleClose}
               />
-              <DialogFooter className="block">
-                <DialogClose className="w-full">
+
+              <DialogFooter>
+                <DialogClose asChild>
                   <Button variant="outline" className="w-full">
                     Cancel
                   </Button>
@@ -83,8 +113,9 @@ const ProfileCard = ({ session }: ProfileCardProps) => {
         ) : (
           <Drawer open={isOpen} onOpenChange={setIsOpen}>
             <DrawerTrigger asChild>
-              <UserRoundPen className="w-5 h-5 text-muted-foreground hover:text-black cursor-pointer" />
+              {editButton}
             </DrawerTrigger>
+
             <DrawerContent>
               <DrawerHeader className="items-center">
                 <DrawerTitle>Edit Profile</DrawerTitle>
@@ -92,16 +123,17 @@ const ProfileCard = ({ session }: ProfileCardProps) => {
                   This will be your public display name.
                 </DrawerDescription>
               </DrawerHeader>
-                <div className="p-4">
-                  <ProfileForm
-                
-                name={session.user?.name!}
-                  email={session.user?.email!}
-                  setIsOpen = {handleOpen}
-              />
+
+              <div className="p-4">
+                <ProfileForm
+                  name={name}
+                  email={email}
+                  setIsOpen={handleClose}
+                />
               </div>
-              <DrawerFooter className="pt-0" >
-                <DrawerClose>
+
+              <DrawerFooter className="pt-0">
+                <DrawerClose asChild>
                   <Button variant="outline" className="w-full">
                     Cancel
                   </Button>

@@ -1,51 +1,71 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { UploadThingError } from "uploadthing/server";
+import { auth } from "@/server/auth";
 
 const f = createUploadthing();
 
-
-// FileRouter for your app, can contain multiple FileRoutes
 export const ourFileRouter = {
-  // Define as many FileRoutes as you like, each with a unique routeSlug
+  // Profile avatar uploader
   imageUploader: f({
     image: {
-      /**
-       * For full list of options and defaults, see the File Route API reference
-       * @see https://docs.uploadthing.com/file-routes#route-config
-       */
       maxFileSize: "4MB",
       maxFileCount: 1,
     },
   })
-    // Set permissions and file types for this FileRoute
+    .middleware(async () => {
+      const session = await auth();
 
+      if (!session?.user?.id) {
+        throw new UploadThingError("Unauthorized");
+      }
+
+      return {
+        userId: session.user.id,
+      };
+    })
     .onUploadComplete(async ({ metadata, file }) => {
-     
+      console.log("Avatar upload completed:", file.ufsUrl);
 
-      console.log("file url", file.ufsUrl);
-
-      // !!! Whatever is returned here is sent to the clientside `onClientUploadComplete` callback
-      
+      return {
+        ufsUrl: file.ufsUrl,
+        name: file.name,
+        size: file.size,
+        key: file.key,
+      };
     }),
+
+  // Product variant image uploader
   variantImageUploader: f({
     image: {
-      /**
-       * For full list of options and defaults, see the File Route API reference
-       * @see https://docs.uploadthing.com/file-routes#route-config
-       */
       maxFileSize: "4MB",
       maxFileCount: 10,
     },
-  }).onUploadComplete(async ({ metadata, file }) => {
-
-    console.log("variant file ufsUrl", file.ufsUrl);
-    return {
-    ufsUrl: file.ufsUrl,   
-    name: file.name,
-    size: file.size,
-    key: file.key,
-  };
   })
+    .middleware(async () => {
+      const session = await auth();
+
+      if (!session?.user?.id) {
+        throw new UploadThingError("Unauthorized");
+      }
+
+      if (session.user.role !== "admin") {
+        throw new UploadThingError("Forbidden");
+      }
+
+      return {
+        userId: session.user.id,
+      };
+    })
+    .onUploadComplete(async ({ metadata, file }) => {
+      console.log("Variant upload completed:", file.ufsUrl);
+
+      return {
+        ufsUrl: file.ufsUrl,
+        name: file.name,
+        size: file.size,
+        key: file.key,
+      };
+    }),
 } satisfies FileRouter;
 
 export type OurFileRouter = typeof ourFileRouter;
