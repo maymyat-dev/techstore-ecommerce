@@ -26,7 +26,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         return token;
       }
 
-      // Fetch latest user data on sign-in or session update
       if (user || trigger === "update") {
         const existingUser = await db.query.users.findFirst({
           where: eq(users.id, token.sub),

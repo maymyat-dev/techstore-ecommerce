@@ -43,6 +43,8 @@ const OrdersPage = async ({
   const session = await auth();
   if (!session) return redirect("/");
 
+  const isAdmin = session.user.role === "admin";
+
   const page = Number(searchParams.page) || 1;
 
   const res = await getOrders(page, 10);
@@ -54,8 +56,8 @@ const OrdersPage = async ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Your Orders</CardTitle>
-        <CardDescription>View your all orders and status</CardDescription>
+        <CardTitle>{ isAdmin ? "Order Management" : "MY Orders" }</CardTitle>
+        <CardDescription>{ isAdmin ? "Manage customer orders and update order statuses." : "View your orders and track their statues." }</CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
@@ -79,7 +81,7 @@ const OrdersPage = async ({
                   <TableCell>{formatCurrency(order.total)}</TableCell>
                   <TableCell>{order.created?.toString()}</TableCell>
                   <TableCell>
-                    {session.user.role === "admin" ? (
+                    {isAdmin ? (
                       <UpdateOrderStatus
                         orderId={order.id}
                         currentStatus={order.status as OrderStatus}
