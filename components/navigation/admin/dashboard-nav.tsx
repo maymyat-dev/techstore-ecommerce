@@ -5,6 +5,7 @@ import {
   ShieldUser,
 } from "lucide-react";
 import Link from "next/link";
+import AdminNotificationBell from "@/components/notifications/AdminNotificationBell";
 
 const ADMIN_LINKS = [
   {
@@ -31,19 +32,13 @@ const DashboardNavigation = async () => {
       aria-label="Admin navigation"
       className="bg-primary text-primary-foreground"
     >
-      <div className="mx-auto flex max-w-360 flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-10">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 font-medium">
-            <ShieldUser size={18} aria-hidden="true" />
-            <span>Admin Mode</span>
-          </div>
-
-          <span className="text-xs sm:hidden">
-            Administrator
-          </span>
+      <div className="mx-auto flex max-w-360 flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-10">
+        <div className="flex items-center gap-2 font-medium">
+          <ShieldUser size={18} aria-hidden="true" />
+          <span>Admin Mode</span>
         </div>
 
-        <ul className="flex flex-wrap items-center gap-2">
+        <ul className="order-3 flex w-full flex-wrap items-center gap-2 sm:order-0 sm:w-auto">
           {ADMIN_LINKS.map(({ label, href, icon: Icon }) => (
             <li key={href} className="flex-1 sm:flex-none">
               <Link
@@ -61,9 +56,13 @@ const DashboardNavigation = async () => {
           ))}
         </ul>
 
-        <span className="hidden text-xs lg:block">
-          Administrator
-        </span>
+        <div className="flex items-center gap-3">
+          <AdminNotificationBell />
+
+          <span className="hidden text-xs lg:block">
+            Administrator
+          </span>
+        </div>
       </div>
     </nav>
   );

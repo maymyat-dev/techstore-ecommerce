@@ -10,7 +10,6 @@ import {
   Settings2,
   Users,
 } from "lucide-react";
-import React from "react";
 
 const adminRoutes = [
   {
@@ -57,6 +56,7 @@ export default async function Layout({
 
   return (
     <SidebarProvider>
+
       <div className="flex min-h-screen w-full">
         {isAdmin && <AdminSidebar routes={routes} />}
 

@@ -1,6 +1,7 @@
 import * as z from "zod";
 
 export const paymentSchema = z.object({
+  checkoutId: z.string().uuid(),
   amount: z.number(),
   currency: z.string(),
   cart: z.array(
@@ -11,6 +12,6 @@ export const paymentSchema = z.object({
       price: z.number(),
       image: z.string(),
       variantId: z.number().optional().nullable(),
-    })
+    }),
   ),
 });

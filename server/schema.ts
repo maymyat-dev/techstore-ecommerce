@@ -184,6 +184,7 @@ export const orders = pgTable("orders", {
     .references(() => users.id, { onDelete: "cascade" }),
   total: real("total").notNull(),
   status: text("status").notNull(),
+  paymentStatus: text("payment_status").default("pending").notNull(),
   paymentIntentId: text("payment_intent_id").unique().notNull(),
   created: timestamp("created").defaultNow(),
   receiptURL: text("receiptURL"),

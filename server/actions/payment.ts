@@ -13,7 +13,7 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 export const processPayment = actionClient
   .schema(paymentSchema)
   .action(async ({ parsedInput }) => {
-    const { amount, currency, cart } = parsedInput;
+    const { amount, currency, cart, checkoutId } = parsedInput;
 
   
     const session = await auth();
@@ -34,8 +34,8 @@ export const processPayment = actionClient
           automatic_payment_methods: { enabled: true },
         },
         {
-          idempotencyKey: `pay_${session.user.id}_${amount}`, 
-        }
+          idempotencyKey: `pay_${session.user.id}_${checkoutId}`,
+        },
       );
 
       const existingOrder = await db.query.orders.findFirst({
@@ -47,7 +47,7 @@ export const processPayment = actionClient
         const [order] = await db
           .insert(orders)
           .values({
-            userID: session.user.id as string,
+            userID: session.user.id,
             total: amount / 100,
             status: "pending",
             paymentIntentId: paymentIntent.id,
