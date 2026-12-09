@@ -1,23 +1,28 @@
 import { CheckCircle2, Clock, XCircle, Truck } from "lucide-react";
-
-type OrderStatus = "pending" | "completed" | "cancelled" | "shipped";
+import type { OrderStatus } from "@/types/order-enum-schema";
 
 const statusBadgeClass: Record<OrderStatus, string> = {
-  pending: "bg-yellow-50 text-yellow-600 border-yellow-200",
-  shipped: "bg-blue-50 text-blue-600 border-blue-200",
-  completed: "bg-green-50 text-green-600 border-green-200",
-  cancelled: "bg-red-50 text-red-600 border-red-200",
+  pending: "bg-yellow-50 text-yellow-800 border-yellow-200",
+  shipped: "bg-blue-50 text-blue-700 border-blue-200",
+  completed: "bg-green-50 text-green-700 border-green-200",
+  cancelled: "bg-red-50 text-red-700 border-red-200",
+};
+
+const statusIcon = {
+  pending: Clock,
+  shipped: Truck,
+  completed: CheckCircle2,
+  cancelled: XCircle,
 };
 
 const OrderStatusBadge = ({ status }: { status: OrderStatus }) => {
+  const Icon = statusIcon[status];
+
   return (
     <span
-      className={`px-4 py-1 rounded-full text-sm font-medium border inline-flex items-center gap-2 ${statusBadgeClass[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium capitalize ${statusBadgeClass[status]}`}
     >
-      {status === "pending" && <Clock className="h-4 w-4" />}
-      {status === "shipped" && <Truck className="h-4 w-4" />}
-      {status === "completed" && <CheckCircle2 className="h-4 w-4" />}
-      {status === "cancelled" && <XCircle className="h-4 w-4" />}
+      <Icon className="h-4 w-4" aria-hidden="true" />
       {status}
     </span>
   );

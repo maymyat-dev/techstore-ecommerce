@@ -155,7 +155,7 @@ export const createSearchProductsTool = (
           description: products.description,
           price: products.price,
           color: productVariants.color,
-          type: productVariants.colorName,
+          colorName: productVariants.colorName,
           imageUrl: firstImages.imageUrl,
         })
         .from(products)
@@ -171,7 +171,7 @@ export const createSearchProductsTool = (
         productId: item.productId,
         title: item.title,
         price: item.price,
-        type: item.type,
+        colorName: item.colorName,
         description: item.description,
         imageUrl: item.imageUrl ?? "/images/placeholder-product.png",
       }));
@@ -181,7 +181,7 @@ export const createSearchProductsTool = (
         title: item.title,
         price: item.price,
         color: item.color,
-        category: item.type,
+        category: item.colorName,
         image: item.imageUrl,
         description: item.description
           .replace(/<[^>]*>/g, " ")

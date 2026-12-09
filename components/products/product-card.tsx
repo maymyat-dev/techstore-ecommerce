@@ -24,7 +24,7 @@ export const ProductCard = ({
     productId,
     title,
     price,
-    type,
+    colorName,
     description: rawDescription,
     imageUrl,
   } = product;
@@ -34,7 +34,7 @@ export const ProductCard = ({
     .replace(/\s+/g, " ")
     .trim();
 
-  const productLabel = type ? `${title} - ${type}` : title;
+  const productLabel = colorName ? `${title} - ${colorName}` : title;
 
   const addToCart = useCartStore((state) => state.addToCart);
 
@@ -84,9 +84,9 @@ export const ProductCard = ({
         </div>
 
         <div className="space-y-1 pt-2">
-          {type && (
+          {colorName && (
             <p className="text-xs text-muted-foreground">
-              {type}
+              {colorName}
             </p>
           )}
 

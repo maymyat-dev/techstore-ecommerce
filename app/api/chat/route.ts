@@ -1,5 +1,5 @@
 import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
+import { generateText, stepCountIs } from "ai";
 
 import { techStoreSystemPrompt } from "@/ai/prompts/techstoreSystemPrompt";
 import { createSearchProductsTool } from "@/ai/tools/searchProducts";
@@ -7,12 +7,13 @@ import {
   createCompareProductsTool,
   type ComparisonProduct,
 } from "@/ai/tools/compareProducts";
+import type { ProductCardData } from "@/types/product";
 
 export async function POST(req: Request) {
   try {
     const { messages = [] } = await req.json();
 
-    let searchProducts: any[] = [];
+    let searchProducts: ProductCardData[] = [];
     let comparisonProducts: ComparisonProduct[] = [];
 
     const searchTool = createSearchProductsTool((products) => {
@@ -27,7 +28,8 @@ export async function POST(req: Request) {
       model: google("gemini-3.5-flash-lite"),
       messages,
       system: techStoreSystemPrompt,
-      temperature: 0.7,
+      temperature: 0.3,
+      stopWhen: stepCountIs(3),
       tools: {
         searchProducts: searchTool,
         compareProducts: compareTool,
@@ -44,6 +46,9 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("AI Chat Error:", error);
 
-    return Response.json({ error: "AI Server Error" }, { status: 500 });
+    return Response.json(
+      { error: "The AI assistant is temporarily unavailable." },
+      { status: 500 },
+    );
   }
 }

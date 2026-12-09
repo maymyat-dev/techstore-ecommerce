@@ -3,7 +3,7 @@ export interface ProductCardData {
   productId: number;
   title: string;
   price: number;
-  type: string | null;
+  colorName: string;
   description: string;
   imageUrl: string;
 }

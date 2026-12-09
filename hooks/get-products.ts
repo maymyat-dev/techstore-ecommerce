@@ -71,7 +71,7 @@ export const getProducts = async (
       productId: item.productId,
       title: item.product.title,
       price: item.product.price,
-      type: item.colorName,
+      colorName: item.colorName,
       description: item.product.description,
       imageUrl:
         item.variantImages[0]?.image_url ?? "/images/placeholder-product.png",

@@ -1,8 +1,10 @@
 import { db } from "@/server";
 import { products, productVariants, variantImages } from "@/server/schema";
+
 import { tool } from "ai";
 import { z } from "zod";
-import { ilike, eq } from "drizzle-orm";
+import { eq, sql, asc } from "drizzle-orm";
+
 
 export type ComparisonProduct = {
   id: number;
@@ -21,18 +23,52 @@ export type ComparisonProduct = {
   storage?: string | null;
 };
 
-function parseSpecs(desc: string) {
+const SPEC_ALIASES = {
+  display: ["display", "screen", "screen size"],
+  chip: ["chip", "processor", "chipset"],
+  camera: ["camera", "rear camera", "main camera", "camera system"],
+  battery: ["battery", "battery life", "battery capacity"],
+  storage: ["storage", "storage options", "internal storage"],
+};
+
+function cleanProductDescription(description: string): string {
+  return description
+    .replace(/<\/(?:li|p|div|h[1-6]|tr)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:td|th)>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n+/g, "\n")
+    .trim();
+}
+
+function parseSpecs(description: string) {
   const specs: Record<string, string> = {};
 
-  desc.split("\n").forEach((line) => {
-    const idx = line.indexOf(":");
-    if (idx === -1) return;
+  for (const line of description.split("\n")) {
+    const separatorIndex = line.indexOf(":");
 
-    const key = line.slice(0, idx).trim().toLowerCase();
-    const value = line.slice(idx + 1).trim();
+    if (separatorIndex === -1) continue;
 
-    specs[key] = value;
-  });
+    const key = line.slice(0, separatorIndex).trim().toLowerCase();
+
+    const value = line.slice(separatorIndex + 1).trim();
+
+    if (!value) continue;
+
+    const match = Object.entries(SPEC_ALIASES).find(([, aliases]) =>
+      aliases.includes(key),
+    );
+
+    if (match) {
+      const [specKey] = match;
+      specs[specKey] ??= value;
+    }
+  }
 
   return specs;
 }
@@ -42,23 +78,27 @@ export const createCompareProductsTool = (
 ) => {
   return tool({
     description:
-      "Compare two or more products from the TechStore database. Use this tool whenever the user asks to compare products, asks for differences, or asks which product is better.",
+      "Compare products from the TechStore database. Use this tool whenever the user asks to compare products, asks for differences, or asks which product is better. Use only available product specifications and do not invent missing information.",
 
     inputSchema: z.object({
       productNames: z
-        .array(z.string())
+        .array(z.string().trim().min(1))
         .min(2, "Need at least two products to compare.")
+        .max(5, "You can compare up to five products.")
         .describe(
-          "List of product names to compare. Example: ['iphone 15', 'iphone 15 pro']",
+          "List of product model names to compare. Example: ['iphone 15', 'iphone 15 pro']",
         ),
     }),
 
     execute: async ({ productNames }) => {
+      console.log("Requested product names:", productNames);
       const results = await Promise.all(
         productNames.map(async (productName) => {
           const keyword = productName.trim().toLowerCase();
 
-          const items = await db
+          const escapedKeyword = keyword.replace(/[\\%_]/g, "\\$&");
+
+          const [item] = await db
             .select({
               id: products.id,
               title: products.title,
@@ -77,31 +117,35 @@ export const createCompareProductsTool = (
               variantImages,
               eq(productVariants.id, variantImages.variantId),
             )
-            .where(ilike(products.title, `%${keyword}%`))
-            .limit(10);
+            .where(sql`LOWER(TRIM(${products.title})) = ${keyword}`)
+            .orderBy(
+              sql`CASE
+                WHEN LOWER(${products.title}) = ${keyword}
+                THEN 0
+                ELSE 1
+              END`,
+              asc(products.id),
+              asc(productVariants.id),
+              asc(variantImages.order),
+              asc(variantImages.id),
+            )
+            .limit(1);
 
-          if (items.length === 0) return null;
-
-          const exactMatch = items.find(
-            (item) => item.title.toLowerCase() === keyword,
-          );
-
-          return exactMatch ?? items[0];
+          return item ?? null;
         }),
+      );
+      console.log(
+        "Database results:",
+        results.map((item) => item?.title ?? null),
       );
 
       const comparisonProducts: ComparisonProduct[] = results
         .filter((item): item is NonNullable<typeof item> => item !== null)
         .map((item) => {
-          const rawDescription = item.description || "";
+          const cleanDescription = cleanProductDescription(
+            item.description ?? "",
+          );
 
-          const cleanDescription = rawDescription
-            .replace(/<\/li>/gi, "\n")
-            .replace(/<\/p>/gi, "\n")
-            .replace(/<br\s*\/?>/gi, "\n")
-            .replace(/<[^>]*>/g, "")
-            .replace(/\n+/g, "\n")
-            .trim();
           const specs = parseSpecs(cleanDescription);
 
           return {
@@ -122,16 +166,37 @@ export const createCompareProductsTool = (
           };
         });
 
-      setComparison(comparisonProducts);
+      const uniqueProducts = Array.from(
+        new Map(
+          comparisonProducts.map((product) => [product.id, product]),
+        ).values(),
+      );
+
+      const missingProducts = productNames.filter(
+        (_, index) => results[index] === null,
+      );
+
+      const hasEnoughProducts = uniqueProducts.length >= 2;
+
+      const isComplete = uniqueProducts.length === productNames.length;
+console.log(
+  "Comparison products:",
+  uniqueProducts.map((product) => product.title),
+);
+      setComparison(hasEnoughProducts ? uniqueProducts : []);
 
       return {
-        success: comparisonProducts.length >= 2,
-        count: comparisonProducts.length,
-        products: comparisonProducts,
-        message:
-          comparisonProducts.length >= 2
-            ? "Products found for comparison."
-            : "Could not find enough products to compare.",
+        success: hasEnoughProducts,
+        isComplete,
+        count: uniqueProducts.length,
+        requested: productNames.length,
+        missingProducts,
+        products: uniqueProducts,
+        message: isComplete
+          ? "Products found for comparison."
+          : hasEnoughProducts
+            ? `Only ${uniqueProducts.length} of ${productNames.length} requested products were found as distinct matches.`
+            : "Could not find enough distinct products to compare.",
       };
     },
   });
