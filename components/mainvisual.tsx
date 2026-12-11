@@ -27,15 +27,15 @@ export default function MainVisual() {
 
         <div className="mt-6 flex items-center gap-3">
           <Link
-            href="/products"
+            href="#"
             className="rounded-full bg-primary px-7 py-2.5 text-xs font-semibold uppercase text-primary-foreground transition-colors hover:opacity-90"
           >
             Buy Now
           </Link>
 
           <Link
-            href="/products"
-            className="rounded-full border border-border px-7 py-2.5 text-xs font-medium transition-colors hover:bg-accent"
+            href="#"
+            className="rounded-full border border-border px-7 py-2.5 text-xs font-medium transition-colors"
           >
             Learn More
           </Link>

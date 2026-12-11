@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useCallback, type ReactNode } from "react";
 
 import {
   Drawer,
@@ -17,6 +17,7 @@ import CartShoppingItem from "./cart-shopping-item";
 import CartStatus from "./cart-status";
 import Payment from "./payment";
 import Success from "./success";
+
 
 type CartDrawerProps = {
   children: ReactNode;
@@ -35,8 +36,25 @@ const CartDrawer = ({ children }: CartDrawerProps) => {
     (state) => state.cartPosition,
   );
 
+  const setCartPosition = useCartStore(
+  (state) => state.setCartPosition,
+);
+
+const handleClose = useCallback(() => {
+  setOpen(false);
+  setCartPosition("Order");
+}, [setCartPosition]);
+
+const handleOpenChange = (nextOpen: boolean) => {
+  if (nextOpen) {
+    setOpen(true);
+  } else {
+    handleClose();
+  }
+};
+
   return (
-    <Drawer open={open} onOpenChange={setOpen}>
+    <Drawer open={open} onOpenChange={handleOpenChange}>
       <DrawerTrigger className="inline-flex size-11 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2">
         {children}
       </DrawerTrigger>
@@ -60,12 +78,12 @@ const CartDrawer = ({ children }: CartDrawerProps) => {
           )}
 
           {cartPosition === "Checkout" && (
-            <Payment onClose={() => setOpen(false)} />
-          )}
+  <Payment onClose={handleClose} />
+)}
 
-          {cartPosition === "Success" && (
-            <Success />
-          )}
+{cartPosition === "Success" && (
+  <Success onClose={handleClose} />
+)}
         </div>
       </DrawerContent>
     </Drawer>
